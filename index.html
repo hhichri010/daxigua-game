@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+<meta charset="UTF-8">
+
+<title>🍉 عالم البطيخ | لعبة الدمج</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<meta name="theme-color" content="#102c21">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="description" content="لعبة عالم البطيخ العربية - ادمج الفواكه واصنع أكبر بطيخة!">
+
+<link rel="stylesheet" href="style-mobile.css">
+
+<style>
+
+/* =========================
+   الإعدادات العامة
+========================= */
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #102c21;
+    font-family: Tahoma, Arial, sans-serif;
+    direction: rtl;
+}
+
+body {
+    position: relative;
+    user-select: none;
+}
+
+/* =========================
+   خلفية متحركة
+========================= */
+
+#background {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+
+    background:
+        radial-gradient(circle at 20% 20%, #287a4e 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, #174b36 0%, transparent 45%),
+        linear-gradient(135deg, #071c15, #123e2a, #071c15);
+
+    background-size: 200% 200%;
+
+    animation: backgroundMove 12s ease-in-out infinite alternate;
+}
+
+@keyframes backgroundMove {
+    0% {
+        background-position: 0% 0%;
+    }
+
+    100% {
+        background-position: 100% 100%;
+    }
+}
+
+/* =========================
+   الجسيمات الزخرفية
+========================= */
+
+.particle {
+    position: fixed;
+    z-index: 1;
+    pointer-events: none;
+
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+    background: #b5ffb9;
+
+    opacity: 0;
+
+    animation: floatParticle 8s linear infinite;
+}
+
+@keyframes floatParticle {
+    0% {
+        transform: translateY(110vh) scale(0.3);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 0.6;
+    }
+
+    80% {
+        opacity: 0.3;
+    }
+
+    100% {
+        transform: translateY(-10vh) scale(1.2);
+        opacity: 0;
+    }
+}
+
+/* =========================
+   مساحة اللعبة
+========================= */
+
+#canvasDiv {
+    position: relative;
+    z-index: 2;
+
+    width: 100%;
+    height: 100%;
+
+    overflow: hidden;
+
+    animation: gameAppear 1.2s ease;
+}
+
+@keyframes gameAppear {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+#GameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+}
+
+#block-Box {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+}
+
+/* =========================
+   شاشة التحميل
+========================= */
+
+#loadingScreen {
+    position: fixed;
+    inset: 0;
+
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+
+    background:
+        radial-gradient(circle at center, #1b6240, #071c15 75%);
+
+    transition: opacity 0.8s ease,
+                visibility 0.8s ease;
+}
+
+#loadingScreen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* شعار اللعبة */
+
+.logo {
+    font-size: 70px;
+
+    filter: drop-shadow(0 0 20px #65ff83);
+
+    animation: logoAnimation 2s ease-in-out infinite;
+}
+
+@keyframes logoAnimation {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+    }
+
+    50% {
+        transform: translateY(-12px) scale(1.08);
+    }
+}
+
+/* العنوان */
+
+.gameTitle {
+    margin-top: 15px;
+
+    color: #ffffff;
+
+    font-size: 29px;
+    font-weight: bold;
+
+    text-shadow: 0 0 15px #58ff8c;
+
+    animation: titleGlow 2s infinite alternate;
+}
+
+@keyframes titleGlow {
+    from {
+        text-shadow: 0 0 5px #58ff8c;
+    }
+
+    to {
+        text-shadow: 0 0 25px #58ff8c;
+    }
+}
+
+.subtitle {
+    margin-top: 10px;
+
+    color: #c9f5d6;
+    font-size: 14px;
+}
+
+/* =========================
+   شريط التحميل
+========================= */
+
+.progressContainer {
+    width: 75%;
+    max-width: 330px;
+
+    height: 13px;
+
+    margin-top: 35px;
+
+    overflow: hidden;
+
+    border-radius: 30px;
+
+    background: #ffffff20;
+
+    border: 1px solid #ffffff40;
+
+    box-shadow: 0 0 20px #43ff7c30;
+}
+
+#progressBar {
+    width: 0%;
+    height: 100%;
+
+    border-radius: 30px;
+
+    background: linear-gradient(
+        90deg,
+        #00c853,
+        #b2ff59,
+        #00e676
+    );
+
+    box-shadow: 0 0 15px #00ff73;
+
+    transition: width 0.3s ease;
+}
+
+#loadingText {
+    margin-top: 15px;
+
+    color: white;
+
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* =========================
+   الدائرة المتحركة
+========================= */
+
+.loader {
+    width: 35px;
+    height: 35px;
+
+    margin-top: 25px;
+
+    border: 4px solid #ffffff30;
+    border-top-color: #8dffab;
+
+    border-radius: 50%;
+
+    animation: rotateLoader 0.8s linear infinite;
+}
+
+@keyframes rotateLoader {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* =========================
+   الفيديو والإعلانات
+========================= */
+
+#contentElement {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+#adContainer {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+}
+
+#splash {
+    display: block;
+}
+
+/* =========================
+   تحسين الهواتف
+========================= */
+
+@media (max-width: 600px) {
+
+    .logo {
+        font-size: 60px;
+    }
+
+    .gameTitle {
+        font-size: 25px;
+    }
+
+    .progressContainer {
+        width: 80%;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="background"></div>
+
+<!-- الجسيمات -->
+<div id="particles"></div>
+
+<!-- شاشة التحميل -->
+<div id="loadingScreen">
+
+    <div class="logo">🍉</div>
+
+    <div class="gameTitle">
+        عالم البطيخ
+    </div>
+
+    <div class="subtitle">
+        ادمج الفواكه واصنع أكبر بطيخة!
+    </div>
+
+    <div class="progressContainer">
+        <div id="progressBar"></div>
+    </div>
+
+    <div id="loadingText">
+        جارٍ تجهيز عالم البطيخ... 0%
+    </div>
+
+    <div class="loader"></div>
+
+</div>
+
+<!-- اللعبة -->
+<div id="canvasDiv">
+
+    <canvas
+        id="GameCanvas"
+        oncontextmenu="event.preventDefault()"
+        tabindex="0">
+    </canvas>
+
+    <video id="contentElement">
+        <source src="http://rmcdn.2mdn.net/Demo/vast_inspector/android.mp4">
+        <source src="http://rmcdn.2mdn.net/Demo/vast_inspector/android.webm">
+    </video>
+
+    <div id="block-Box"></div>
+
+</div>
+
+<div id="adContainer"></div>
+
+<script src="//imasdk.googleapis.com/js/sdkloader/ima3.js"></script>
+<script src="ads.js"></script>
+
+<script src="src/settings.js" charset="utf-8"></script>
+<script src="src/extraSettings.js" charset="utf-8"></script>
+
+<script>
+
+/* =========================
+   إعدادات اللغة
+========================= */
+
+document.documentElement.lang = "ar";
+document.documentElement.dir = "rtl";
+
+document.title = "عالم البطيخ 🍉";
+
+/* =========================
+   إنشاء الجسيمات
+========================= */
+
+(function() {
+
+    const container = document.getElementById("particles");
+
+    for (let i = 0; i < 15; i++) {
+
+        const particle = document.createElement("div");
+
+        particle.className = "particle";
+
+        particle.style.left = Math.random() * 100 + "%";
+
+        particle.style.animationDelay =
+            Math.random() * 8 + "s";
+
+        particle.style.animationDuration =
+            (6 + Math.random() * 8) + "s";
+
+        container.appendChild(particle);
+
+    }
+
+})();
+
+/* =========================
+   شاشة التحميل
+========================= */
+
+var loadData = {
+    completedCount: 0,
+    totalCount: 0
+};
+
+var tempSeconds = 0;
+
+var loadingFinished = false;
+
+var loadingInterval = setInterval(function() {
+
+    if (loadingFinished) return;
+
+    tempSeconds = Math.min(tempSeconds + 1, 95);
+
+    updateLoading(tempSeconds);
+
+}, 350);
+
+function updateLoading(percent) {
+
+    const bar = document.getElementById("progressBar");
+
+    const text = document.getElementById("loadingText");
+
+    if (!bar || !text) return;
+
+    bar.style.width = percent + "%";
+
+    text.innerText =
+        "جارٍ تجهيز عالم البطيخ... " + percent + "%";
+
+}
+
+/* =========================
+   نسبة التحميل الحقيقية
+========================= */
+
+function actualTotal() {
+
+    if (!loadData.totalCount) return;
+
+    var percent = Math.floor(
+        100 * loadData.completedCount / loadData.totalCount
+    );
+
+    if (percent > tempSeconds) {
+
+        tempSeconds = Math.min(percent, 100);
+
+        updateLoading(tempSeconds);
+
+    }
+
+}
+
+/* =========================
+   إنهاء التحميل
+========================= */
+
+function finishLoading() {
+
+    if (loadingFinished) return;
+
+    loadingFinished = true;
+
+    clearInterval(loadingInterval);
+
+    updateLoading(100);
+
+    setTimeout(function() {
+
+        const screen = document.getElementById("loadingScreen");
+
+        screen.classList.add("hidden");
+
+        setTimeout(function() {
+
+            screen.remove();
+
+        }, 1000);
+
+    }, 500);
+
+}
+
+/* =========================
+   إعداد أبعاد اللعبة
+========================= */
+
+function resizeGame() {
+
+    var height = window.innerHeight;
+
+    document.getElementById("canvasDiv").style.height =
+        height + "px";
+
+}
+
+resizeGame();
+
+window.addEventListener("resize", resizeGame);
+
+/* =========================
+   حماية الأخطاء
+========================= */
+
+window.addEventListener("error", function(event) {
+
+    console.error(
+        "خطأ في اللعبة:",
+        event.message
+    );
+
+});
+
+</script>
+
+<script src="main.js" charset="utf-8"></script>
+
+<script>
+
+/* =========================
+   تشغيل محرك اللعبة
+========================= */
+
+(function() {
+
+    if (typeof VConsole !== "undefined") {
+
+        window.vConsole = new VConsole();
+
+    }
+
+    var cocos2d = document.createElement("script");
+
+    cocos2d.async = true;
+
+    cocos2d.src = window._CCSettings.debug
+        ? "cocos2d-js.js"
+        : "cocos2d-js-min.js";
+
+    cocos2d.addEventListener("load", function() {
+
+        cocos2d.remove();
+
+        if (typeof window.boot === "function") {
+
+            window.boot();
+
+        }
+
+    });
+
+    cocos2d.addEventListener("error", function() {
+
+        document.getElementById("loadingText").innerText =
+            "تعذر تحميل محرك اللعبة! تحقق من الملفات.";
+
+    });
+
+    document.body.appendChild(cocos2d);
+
+})();
+
+</script>
+
+<script>
+
+window.adsbygoogle = window.adsbygoogle || [];
+
+const adBreak = function(o) {
+
+    adsbygoogle.push(o);
+
+};
+
+</script>
+
+</body>
+</html>
